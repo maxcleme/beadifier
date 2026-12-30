@@ -114,6 +114,9 @@ export function reduceColor(
                     color,
                     project.matchingConfiguration.matching
                 );
+                if (!closestPaletteEntry) {
+                    continue;
+                }
                 set(imageData, canvas, x, y, closestPaletteEntry.color);
 
                 if (project.ditheringConfiguration.enable) {
@@ -222,12 +225,15 @@ export function getClosestPaletteEntry(
     palettes: Palette[],
     color: Color,
     matching: Matching
-): PaletteEntry {
-    return _.minBy(
-        _.flatten(palettes.map((p) => p.entries)).filter(
-            (paletteEntry) => paletteEntry.enabled
-        ),
-        (paletteEntry) => matching.delta(paletteEntry.color, color)
+): PaletteEntry | null {
+    const enabledEntries = _.flatten(
+        (palettes || []).map((p) => (p && p.entries) || [])
+    ).filter((paletteEntry) => paletteEntry && paletteEntry.enabled);
+    if (!enabledEntries.length) {
+        return null;
+    }
+    return _.minBy(enabledEntries, (paletteEntry) =>
+        matching.delta(paletteEntry.color, color)
     );
 }
 
